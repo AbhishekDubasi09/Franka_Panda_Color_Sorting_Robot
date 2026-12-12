@@ -36,6 +36,7 @@ def segment_colors(bgr, min_area=20, hue_windows=HUE_WINDOWS):
     s_floor = max(int(s_floor), 60)
     colourful = (sat >= s_floor) & (hsv[..., 2] >= 40)
 
+    brightness = bgr.max(axis=2)  # once per frame, not once per blob
     found = {}
     kernel = np.ones((3, 3), np.uint8)
     for cid, windows in hue_windows.items():
@@ -50,21 +51,28 @@ def segment_colors(bgr, min_area=20, hue_windows=HUE_WINDOWS):
             area = int(stats[i, cv2.CC_STAT_AREA])
             if area < min_area:
                 continue
-            cx, cy = _top_face_centroid(bgr, labels == i, cents[i])
+            x0, y0 = int(stats[i, cv2.CC_STAT_LEFT]), int(stats[i, cv2.CC_STAT_TOP])
+            w, h = int(stats[i, cv2.CC_STAT_WIDTH]), int(stats[i, cv2.CC_STAT_HEIGHT])
+            blob = labels[y0:y0 + h, x0:x0 + w] == i
+            cx, cy = _top_face_centroid(
+                brightness[y0:y0 + h, x0:x0 + w], blob, cents[i], x0, y0)
             found[cid].append((cx, cy, area))
     return found
 
 
-def _top_face_centroid(bgr, blob, fallback):
+def _top_face_centroid(brightness, blob, fallback, x0=0, y0=0):
     """Centroid of the brightest (lit, upward-facing) part of a blob.
 
     A box seen off-axis shows a shaded side face next to its top face;
     averaging both biases the centroid sideways. Keeping only pixels close
     to the blob's peak brightness isolates the top face.
+
+    `brightness` and `blob` cover the blob's bounding box only; (x0, y0) is
+    that box's corner in the full image.
     """
-    val = bgr.max(axis=2)[blob].astype(np.float32)
+    val = brightness[blob].astype(np.float32)
     keep = val >= 0.85 * np.percentile(val, 90)
     if keep.sum() < 5:
         return float(fallback[0]), float(fallback[1])
     ys, xs = np.nonzero(blob)
-    return float(xs[keep].mean()), float(ys[keep].mean())
+    return float(xs[keep].mean() + x0), float(ys[keep].mean() + y0)
