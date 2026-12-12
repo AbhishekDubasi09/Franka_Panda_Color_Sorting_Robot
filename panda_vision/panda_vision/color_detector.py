@@ -55,9 +55,11 @@ class ColorDetector(Node):
             f"Geometric color detector up (plane_z={self.plane_z:.3f} m)")
 
     def camera_pose(self):
-        t = self.tf_buffer.lookup_transform(
+        # Do not block the executor waiting for TF: a missing pose skips this
+        # frame and the next one (200 ms later) tries again.
+        t =self.tf_buffer.lookup_transform(
             self.base_frame, self.camera_frame, rclpy.time.Time(),
-            timeout=Duration(seconds=1.0))
+            timeout=Duration(seconds=0.0))
         T = tf_transformations.quaternion_matrix([
             t.transform.rotation.x, t.transform.rotation.y,
             t.transform.rotation.z, t.transform.rotation.w])
