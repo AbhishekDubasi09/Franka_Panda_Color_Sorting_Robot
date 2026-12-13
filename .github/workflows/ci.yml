@@ -17,7 +17,7 @@ jobs:
       - name: Check for undefined names and unused code
         run: python -m pyflakes panda_vision/panda_vision pymoveit2/examples/pick_and_place.py
       - name: Run the vision tests
-        run: PYTHONPATH=panda_vision python -m pytest panda_vision/test/test_self_calibration.py -q
+        run: PYTHONPATH=panda_vision python -m pytest panda_vision/test/test_self_calibration.py panda_vision/test/test_segmentation.py -q
       - name: Check the world, robot description and results parse
         run: |
           python - <<'PY'
