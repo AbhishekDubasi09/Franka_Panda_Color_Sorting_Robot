@@ -24,6 +24,8 @@ PUCK_Z = 0.38
 BINS = {"R": (1.035, -0.116), "G": (0.918, -0.318), "B": (0.716, -0.435)}  # world
 BIN_HALF = 0.075              # inner half-width is 0.078 m
 BIN_FLOOR_Z = 0.362
+PUCK_HALF_HEIGHT = 0.030
+HEIGHT_TOLERANCE = 0.005  # Allow 5 mm of vertical variation at rest.
 BASE_WORLD = (0.6, 0.0)       # base frame -> world: x_w = 0.6 - y_b, y_w = x_b
 
 
@@ -54,7 +56,7 @@ def puck_positions():
 def in_bin(color, p):
     cx, cy = BINS[color]
     return (abs(p[0] - cx) < BIN_HALF and abs(p[1] - cy) < BIN_HALF
-            and p[2] > BIN_FLOOR_Z)
+            and abs(p[2] - (BIN_FLOOR_Z + PUCK_HALF_HEIGHT)) < HEIGHT_TOLERANCE)
 
 
 def base_to_world(bx, by):
