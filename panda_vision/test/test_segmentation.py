@@ -1,6 +1,7 @@
 import cv2
 import numpy as np
 
+from panda_vision.evaluate_sorting import BINS, in_bin
 from panda_vision.adaptive_hsv import segment_colors
 
 
@@ -35,3 +36,11 @@ def test_shaded_side_face_does_not_pull_the_centroid():
 def test_empty_scene_gives_no_blobs():
     found = segment_colors(np.full((320, 640, 3), 120, np.uint8))
     assert all(blobs == [] for blobs in found.values())
+
+
+def test_sorting_requires_a_puck_at_resting_height_in_its_own_bin():
+    for colour, (x, y) in BINS.items():
+        assert in_bin(colour, (x, y, 0.392))
+        assert not in_bin(colour, (x, y, 0.55))
+        assert not in_bin(colour, (x, y, 0.380))
+        assert not in_bin(colour, (x + 0.10, y, 0.392))
